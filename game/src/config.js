@@ -3,8 +3,8 @@
 export const VIEW = { width: 1280, height: 720 };
 
 export const PLAYER = {
-  radius: 24,
-  speed: 360,
+  radius: 31,
+  speed: 380,
   dashSpeed: 860,
   dashTime: 0.18,
   dashCooldown: 1.1,
@@ -22,8 +22,8 @@ export const STREAK = {
 };
 
 export const HUNTER = {
-  radius: 32,
-  patrolSpeed: 118,
+  radius: 41,
+  patrolSpeed: 122,
   patrolSpeedPerWave: 9,
   telegraphSeconds: 0.95,
   dashSpeed: 760,
@@ -42,8 +42,8 @@ export const WAVE = {
 };
 
 export const FIELD = {
-  coreRadius: 17,
-  goldenRadius: 21,
+  coreRadius: 23,
+  goldenRadius: 28,
   coreTargetBase: 10,
   coreTargetPerWave: 1,
   coreTargetMax: 20,
@@ -55,7 +55,7 @@ export const FIELD = {
 // are the same rule.
 export const BOSS = {
   everyWaves: 5,
-  radius: 62,
+  radius: 76,
   hpBase: 12,
   hpPerBoss: 6,
   patrolSpeed: 82,
@@ -70,7 +70,7 @@ export const BOSS = {
 
 // Weaver: circles the runner at arm's length, then dives across the ring.
 export const WEAVER = {
-  radius: 26,
+  radius: 35,
   orbitRadius: 240,
   orbitSpeed: 2.1,
   approachSpeed: 170,
@@ -83,12 +83,25 @@ export const WEAVER = {
 
 // Turret: a rooted sentry that lobs slow pulse orbs you must step around.
 export const TURRET = {
-  radius: 28,
+  radius: 37,
   orbSpeed: 215,
-  orbRadius: 13,
+  orbRadius: 16,
   fireEverySeconds: 2.4,
   aimSeconds: 0.55,
   fromWave: 4,
+};
+
+// Splitter: a slow prism brute. Dash through it to crack it into two
+// fast shards; touch it any other way and it crushes you. The dash
+// stops being only an escape and becomes a risky scoring weapon.
+export const SPLITTER = {
+  radius: 44,
+  shardRadius: 20,
+  driftSpeed: 74,
+  shardSpeed: 248,
+  fromWave: 2,
+  splitPoints: 250,
+  shardPoints: 100,
 };
 
 export const UPGRADES = [
@@ -116,6 +129,9 @@ export const COLORS = {
   turret: '#b388ff',
   turretDark: '#3d1a78',
   orb: '#d8b4fe',
+  splitter: '#c44dff',
+  splitterDark: '#3a0a5e',
+  shard: '#ff6ee7',
   boss: '#ff2e88',
   bossDark: '#5c0a2e',
   telegraph: '#ff5d5d',

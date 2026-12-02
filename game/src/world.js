@@ -3,7 +3,7 @@
 // every wave, and never let a hunter, weaver, turret orb, or the Vault
 // Warden finish its telegraphed attack through you. Every fifth wave
 // the Warden arrives, and the cores you bank drain its health.
-import { BOSS, FIELD, HUNTER, PLAYER, STREAK, TURRET, UPGRADES, VIEW, WAVE, WEAVER } from './config.js';
+import { BOSS, FIELD, HUNTER, PLAYER, SPLITTER, STREAK, TURRET, UPGRADES, VIEW, WAVE, WEAVER } from './config.js';
 import { clamp, createRandom, distance } from './random.js';
 
 export function createWorld(seed) {
@@ -31,6 +31,7 @@ export function createWorld(seed) {
     hunters: [],
     weavers: [],
     turrets: [],
+    splitters: [],
     orbs: [],
     boss: null,
     bossesDefeated: 0,
@@ -100,6 +101,7 @@ function seedField(world) {
   world.hunters = [];
   world.weavers = [];
   world.turrets = [];
+  world.splitters = [];
   world.orbs = [];
   const target = coreTarget(world);
   for (let i = 0; i < target; i += 1) world.cores.push(makeCore(world, false));
@@ -117,6 +119,20 @@ function spawnArchetypes(world) {
   if (world.wave >= TURRET.fromWave && world.turrets.length < Math.min(2, world.wave - 3)) {
     world.turrets.push(makeTurret(world, world.turrets.length));
   }
+  const splittersWanted = world.wave >= SPLITTER.fromWave ? Math.min(3, world.wave - 1) : 0;
+  const brutes = world.splitters.filter((s) => !s.shard).length;
+  if (brutes < splittersWanted) world.splitters.push(makeSplitter(world, brutes));
+}
+
+function makeSplitter(world, index) {
+  return {
+    x: index % 2 === 0 ? 300 : VIEW.width - 300,
+    y: 300 + index * 90,
+    shard: false,
+    vx: 0,
+    vy: 0,
+    pulse: world.random.range(0, Math.PI * 2),
+  };
 }
 
 function makeWeaver(world, index) {
@@ -267,6 +283,8 @@ export function stepWorld(world, input, dt) {
   if (world.state !== 'playing') return;
   stepHunters(world, dt);
   stepWeavers(world, dt);
+  stepSplitters(world, dt);
+  if (world.state !== 'playing') return;
   stepTurrets(world, dt);
   stepBoss(world, dt);
   stepOrbs(world, dt);
@@ -532,6 +550,54 @@ function stepWeavers(world, dt) {
     if (player.invulnerableTimer <= 0 && gap <= PLAYER.radius + WEAVER.radius - 4) {
       hurtPlayer(world, weaver.state === 'dive' ? 'SPEARED BY A WEAVER' : 'RAMMED BY A WEAVER');
       if (world.state !== 'playing') return;
+    }
+  }
+}
+
+// Splitters drift at the runner. A dash through one cracks it into two
+// shards worth points each; walking into one is death. Risk pays twice:
+// the crack and both shards score at the live multiplier.
+function stepSplitters(world, dt) {
+  const player = world.player;
+  for (let i = world.splitters.length - 1; i >= 0; i -= 1) {
+    const s = world.splitters[i];
+    s.pulse += dt * 3;
+    const dx = player.x - s.x;
+    const dy = player.y - s.y;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    if (s.shard) {
+      s.vx += (dx / len) * 620 * dt;
+      s.vy += (dy / len) * 620 * dt;
+      const sp = Math.hypot(s.vx, s.vy);
+      if (sp > SPLITTER.shardSpeed) { s.vx *= SPLITTER.shardSpeed / sp; s.vy *= SPLITTER.shardSpeed / sp; }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+    } else {
+      s.x += (dx / len) * SPLITTER.driftSpeed * dt;
+      s.y += (dy / len) * SPLITTER.driftSpeed * dt;
+    }
+    const r = s.shard ? SPLITTER.shardRadius : SPLITTER.radius;
+    s.x = clamp(s.x, r + 6, VIEW.width - r - 6);
+    s.y = clamp(s.y, r + 92, VIEW.height - r - 6);
+    if (distance(s.x, s.y, player.x, player.y) <= PLAYER.radius + r - 4) {
+      if (player.dashTimer > 0) {
+        const gained = (s.shard ? SPLITTER.shardPoints : SPLITTER.splitPoints) * world.multiplier;
+        world.score += gained;
+        world.events.push('split');
+        addPopup(world, s.x, s.y - 30, (s.shard ? 'SHARD +' : 'SPLIT +') + gained, '#ff6ee7');
+        world.splitters.splice(i, 1);
+        if (!s.shard) {
+          for (let k = 0; k < 2; k += 1) {
+            const a = Math.atan2(dy, dx) + (k === 0 ? 0.9 : -0.9);
+            world.splitters.push({ x: s.x, y: s.y, shard: true, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, pulse: 0 });
+          }
+        }
+        continue;
+      }
+      if (player.invulnerableTimer <= 0) {
+        hurtPlayer(world, s.shard ? 'CUT BY A SHARD' : 'CRUSHED BY A SPLITTER');
+        if (world.state !== 'playing') return;
+      }
     }
   }
 }

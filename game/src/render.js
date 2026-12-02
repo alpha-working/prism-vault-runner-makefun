@@ -1,6 +1,6 @@
 // Drawing only: bold sprites, a HUD that reads at thumbnail size, and a
 // telegraph you can see before the dash lands.
-import { BOSS, COLORS, HUNTER, PLAYER, STREAK, TURRET, VIEW, WEAVER } from './config.js';
+import { BOSS, COLORS, HUNTER, PLAYER, SPLITTER, STREAK, TURRET, VIEW, WEAVER } from './config.js';
 import { upgradeCardRect } from './world.js';
 
 export function drawWorld(ctx, world) {
@@ -10,6 +10,8 @@ export function drawWorld(ctx, world) {
   for (const turret of world.turrets) drawTurret(ctx, turret);
   for (const hunter of world.hunters) drawHunter(ctx, hunter, world);
   for (const weaver of world.weavers) drawWeaver(ctx, weaver);
+  for (const splitter of world.splitters) drawSplitter(ctx, splitter);
+  drawNearestThreat(ctx, world);
   if (world.boss) drawBoss(ctx, world.boss);
   for (const orb of world.orbs) drawOrb(ctx, orb);
   drawPlayer(ctx, world);
@@ -21,6 +23,67 @@ export function drawWorld(ctx, world) {
   if (world.state === 'upgrade') drawUpgradeChoice(ctx, world);
   if (world.state === 'title') drawTitle(ctx, world);
   if (world.state === 'over') drawGameOver(ctx, world);
+}
+
+function drawSplitter(ctx, s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  if (s.shard) {
+    ctx.rotate(Math.atan2(s.vy, s.vx));
+    ctx.fillStyle = COLORS.shard;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    const r = SPLITTER.shardRadius;
+    ctx.beginPath();
+    ctx.moveTo(r, 0); ctx.lineTo(-r * 0.8, r * 0.7); ctx.lineTo(-r * 0.4, 0); ctx.lineTo(-r * 0.8, -r * 0.7);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.rotate(Math.sin(s.pulse) * 0.15);
+    ctx.fillStyle = COLORS.splitterDark;
+    ctx.strokeStyle = COLORS.splitter;
+    ctx.lineWidth = 7;
+    const r = SPLITTER.radius;
+    ctx.beginPath();
+    ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, -r * 0.55); ctx.lineTo(0, -r * 0.1); ctx.lineTo(-r * 0.2, r * 0.35); ctx.lineTo(r * 0.3, r * 0.6);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.splitter;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// The nearest threat gets a pulsing white ring and a warning mark, so the
+// eye lands on the one sprite that can kill next, even shrunk.
+function drawNearestThreat(ctx, world) {
+  if (world.state !== 'playing') return;
+  const p = world.player;
+  let best = null;
+  let bestD = Infinity;
+  const consider = (x, y, r) => { const d = Math.hypot(x - p.x, y - p.y); if (d < bestD) { bestD = d; best = { x, y, r }; } };
+  for (const h of world.hunters) consider(h.x, h.y, HUNTER.radius);
+  for (const wv of world.weavers) consider(wv.x, wv.y, WEAVER.radius);
+  for (const s of world.splitters) consider(s.x, s.y, s.shard ? SPLITTER.shardRadius : SPLITTER.radius);
+  for (const o of world.orbs) consider(o.x, o.y, o.radius);
+  if (world.boss) consider(world.boss.x, world.boss.y, BOSS.radius);
+  if (!best) return;
+  ctx.save();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(best.x, best.y, best.r + 12 + Math.sin(world.time * 6) * 3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = COLORS.telegraph;
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('!', best.x, best.y - best.r - 20);
+  ctx.restore();
 }
 
 function drawWeaver(ctx, weaver) {
@@ -366,9 +429,9 @@ function drawPlayer(ctx, world) {
   ctx.globalAlpha = blink ? 0.35 : 1;
   ctx.fillStyle = COLORS.player;
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.moveTo(0, -PLAYER.radius - 6);
+  ctx.moveTo(0, -PLAYER.radius - 10);
   ctx.lineTo(PLAYER.radius * 0.82, PLAYER.radius * 0.85);
   ctx.lineTo(0, PLAYER.radius * 0.45);
   ctx.lineTo(-PLAYER.radius * 0.82, PLAYER.radius * 0.85);
@@ -377,7 +440,7 @@ function drawPlayer(ctx, world) {
   ctx.stroke();
   ctx.fillStyle = COLORS.playerCore;
   ctx.beginPath();
-  ctx.arc(0, -2, 8, 0, Math.PI * 2);
+  ctx.arc(0, -2, 11, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   if (player.dashCooldown <= 0 && world.state === 'playing') {
