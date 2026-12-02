@@ -1,6 +1,7 @@
-// Hand-in program for Prism Vault Runner: copy the static game and its
-// screenshots into the output folder, then let the kit library write the
-// dossier from exactly those files. Running it twice writes the same bytes.
+// Prism Vault Runner hand-in: stage the static game and its screenshots
+// into the output folder, then ask the kit library to write the dossier
+// from exactly those staged files. The caps below mirror the kit limits,
+// and a second run produces byte-identical output.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,15 +18,20 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
-mkdirSync(outputDir, { recursive: true });
-cpSync(join(repoDir, 'game'), join(outputDir, 'game'), { recursive: true });
-mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
-if (existsSync(join(repoDir, 'screenshots'))) {
-  cpSync(join(repoDir, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
+function stageFolder(name: string): void {
+  const source = join(repoDir, name);
+  if (!existsSync(source)) return;
+  cpSync(source, join(outputDir, name), { recursive: true });
 }
 
+mkdirSync(outputDir, { recursive: true });
+stageFolder('game');
+mkdirSync(join(outputDir, 'screenshots'), { recursive: true });
+stageFolder('screenshots');
+
 try {
-  writeFileSync(join(outputDir, 'dossier.json'), buildDossier(outputDir, caps));
+  const dossier = buildDossier(outputDir, caps);
+  writeFileSync(join(outputDir, 'dossier.json'), dossier);
 } catch (err) {
   if (err instanceof DossierError) {
     console.error('main.ts: dossier refused: ' + err.message);
