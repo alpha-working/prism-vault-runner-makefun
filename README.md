@@ -1,8 +1,8 @@
 # Prism Vault Runner
 
-[![make.fun](https://img.shields.io/badge/make.fun-bounty-blue)](https://make.fun/bounty/best-arcade-game-20261201-2000)
-[![arcade](https://img.shields.io/badge/genre-arcade-neon)](https://make.fun/bounty/best-arcade-game-20261201-2000)
-[![playable](https://img.shields.io/badge/browser-playable-green)](https://make.fun/bounty/best-arcade-game-20261201-2000)
+[![make.fun · best-arcade-game-20261201-2000](https://make.fun/badge/best-arcade-game-20261201-2000.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+[![rank](https://make.fun/badge/best-arcade-game-20261201-2000/alpha-working/prism-vault-runner-makefun/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
+[![reward](https://make.fun/badge/best-arcade-game-20261201-2000/alpha-working/prism-vault-runner-makefun/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
 
 ![Prism Vault Runner cover](screenshots/1-cover-boss.jpg)
 
