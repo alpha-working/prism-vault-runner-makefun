@@ -37,7 +37,7 @@ export function consumeEvents(fx, events) {
     } else if (e.type === 'split') {
       burst(fx, e.x, e.y, '#ff8a3d', 30, 320, 0.6, 4);
       ring(fx, e.x, e.y, '#ffc93c');
-      floatText(fx, e.x, e.y - 24, 'SPLIT!', '#ffc93c', true);
+      floatText(fx, e.x, e.y - 24, e.chain ? 'SPLIT! DASH READY' : 'SPLIT!', '#ffc93c', true);
       addShake(fx, 4);
     } else if (e.type === 'hurt') {
       burst(fx, e.x, e.y, '#ff4655', 26, 300, 0.55, 4);

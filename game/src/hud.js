@@ -1,5 +1,5 @@
 // HUD and screens: designed panels, layered display lettering, PlayStore-grade title.
-import { ARENA, PALETTE, STREAK, VIEW_W } from './config.js';
+import { ARENA, PALETTE, PLAYER, STREAK, VIEW_W } from './config.js';
 import { drawBoss, drawHunter, drawPlayer, drawSplitter, drawTurret, drawWeaver } from './sprites.js';
 
 const DISPLAY = '"Arial Black", "Segoe UI", Arial, sans-serif';
@@ -91,6 +91,16 @@ export function drawHud(ctx, w, time) {
   ctx.fillStyle = hot ? PALETTE.gold : PALETTE.cyan;
   ctx.fillRect(24, 96, 300 * frac, 6);
   ctx.restore();
+  // dash readiness bar: gold and full when the dash (or a chain refund) is ready
+  const dashCdMax = Math.max(0.2, PLAYER.dashCooldown - w.upgrades.dash * 0.12);
+  const dashFrac = Math.max(0, Math.min(1, 1 - p.dashCd / dashCdMax));
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(24, 104, 300, 4);
+  ctx.fillStyle = p.dashCd <= 0 ? PALETTE.gold : PALETTE.cyan;
+  ctx.fillRect(24, 104, 300 * dashFrac, 4);
+  ctx.restore();
+  label(ctx, p.dashCd <= 0 ? 'DASH READY' : 'DASH', 330, 108, p.dashCd <= 0 ? PALETTE.gold : PALETTE.dim, 9, 'right');
 
   // wave + core progress (center)
   panel(ctx, 470, 16, 340, 76);

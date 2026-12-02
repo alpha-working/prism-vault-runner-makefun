@@ -289,11 +289,16 @@ export function step(w, input, dt) {
         if (p.dashT > 0) {
           e.dead = true;
           w.stats.splits += 1;
+          // chain-dash: a splitter dash-kill refunds the dash and refreshes
+          // the streak window, so aggressive chaining sustains the multiplier
+          p.dashCd = 0;
+          p.streakT = Math.max(p.streakT, STREAK.window + w.upgrades.window * 0.8);
+          w.stats.chains = (w.stats.chains || 0) + 1;
           for (let i = 0; i < 3; i++) {
             const a = (i / 3) * TAU + e.angle;
             spawnCore(w, e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 26, 'shard');
           }
-          w.events.push({ type: 'split', x: e.x, y: e.y });
+          w.events.push({ type: 'split', x: e.x, y: e.y, chain: true });
         } else {
           hurtPlayer(w, 'TOUCHED A SPLITTER');
         }
