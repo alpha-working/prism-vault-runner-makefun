@@ -1,5 +1,8 @@
 # Prism Vault Runner
 
+[![make.fun bounty](https://make.fun/badge/best-arcade-game-20261201-2000.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000) [![rank](https://make.fun/badge/best-arcade-game-20261201-2000/alpha-working/prism-vault-runner-makefun/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000) [![reward](https://make.fun/badge/best-arcade-game-20261201-2000/alpha-working/prism-vault-runner-makefun/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000)
+
+
 An original arcade shooter built for the make.fun best arcade game bounty.
 
 Pilot your ship through dense mixed swarms, chain-dash from kill to kill for
