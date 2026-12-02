@@ -9,6 +9,8 @@ export function createInput(canvas) {
     startPressed: false,
     restartPressed: false,
     pausePressed: false,
+    choosePressed: 0,
+    clickPressed: false,
     pointerActive: false,
     pointerX: 0,
     pointerY: 0,
@@ -21,6 +23,7 @@ export function createInput(canvas) {
     if (key === 'enter') input.startPressed = true;
     if (key === 'r') input.restartPressed = true;
     if (key === 'p') input.pausePressed = true;
+    if (key === '1' || key === '2' || key === '3') input.choosePressed = Number(key);
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
       event.preventDefault();
     }
@@ -41,6 +44,7 @@ export function createInput(canvas) {
     onPointerMove(event);
     input.dashPressed = true;
     input.startPressed = true;
+    input.clickPressed = true;
   }
 
   window.addEventListener('keydown', onKeyDown);
@@ -76,11 +80,17 @@ export function createInput(canvas) {
       start: input.startPressed,
       restart: input.restartPressed,
       pause: input.pausePressed,
+      choose: input.choosePressed,
+      click: input.clickPressed,
+      clickX: input.pointerX,
+      clickY: input.pointerY,
     };
     input.dashPressed = false;
     input.startPressed = false;
     input.restartPressed = false;
     input.pausePressed = false;
+    input.choosePressed = 0;
+    input.clickPressed = false;
     return frame;
   };
 

@@ -1,6 +1,6 @@
 // Screenshot scenes: each one stages a real world state through the same
 // rules the player gets, then lets the normal renderer draw it.
-import { VIEW } from './config.js';
+import { UPGRADES, VIEW } from './config.js';
 import { startRun } from './world.js';
 
 export function shotNameFromLocation() {
@@ -29,54 +29,64 @@ export function applyShotScene(world, name) {
   return true;
 }
 
+// The cover is the boss wave at its clearest: the Warden telegraphs its
+// charge under a half-drained health bar, one weaver dives, one turret
+// aims, and the field stays sparse enough to read at thumbnail size.
 function stageCover(world) {
-  world.wave = 3;
-  world.coresNeeded = 13;
+  world.wave = 5;
+  world.coresNeeded = 17;
   world.coresThisWave = 9;
-  world.score = 12400;
+  world.score = 48200;
   world.lives = 3;
-  world.streak = 11;
-  world.bestStreak = 11;
+  world.streak = 12;
+  world.bestStreak = 12;
   world.multiplier = 8;
-  world.streakTimer = 2.5;
+  world.streakTimer = 2.6;
+  world.upgrades = { boots: 1, dash: 1, magnet: 0, window: 1 };
   world.player.x = 640;
-  world.player.y = 430;
-  world.player.facingX = 0.7;
-  world.player.facingY = -0.7;
-  scatterCores(world, 22);
-  placeHunter(world, 0, 330, 250, 'telegraph');
-  placeHunter(world, 1, 980, 540, 'patrol');
-  placeHunter(world, 2, 1050, 210, 'patrol');
+  world.player.y = 520;
+  world.player.facingX = 0.3;
+  world.player.facingY = -1;
+  scatterCores(world, 13);
+  placeHunter(world, 0, 250, 300, 'patrol');
+  world.hunters.length = 1;
+  world.boss = {
+    x: 640, y: 240, hp: 7, maxHp: 12, state: 'telegraph', timer: 0.6,
+    cooldown: 0, orbTimer: 2, dashX: 0, dashY: 1, aimX: 0, aimY: 1, pulse: 1.2,
+  };
+  world.weavers = [{
+    x: 1010, y: 360, state: 'telegraph', timer: 0.35, cooldown: 0, angle: 0,
+    dashX: -0.8, dashY: 0.4, aimX: -0.8, aimY: 0.4, pulse: 0.8,
+  }];
+  world.turrets = [{
+    x: 180, y: 580, state: 'aim', timer: 0.4, aimX: 0.85, aimY: -0.3, pulse: 0.5,
+  }];
+  world.orbs = [{ x: 330, y: 540, vx: 180, vy: -60, radius: 13, pulse: 1 }];
   world.popups = [
-    { x: 700, y: 360, text: '+800 x8', color: '#2ee6ff', timer: 0.9 },
-    { x: 560, y: 300, text: '+2400 x8', color: '#ffb703', timer: 0.9 },
-    { x: 820, y: 470, text: '+800 x8', color: '#2ee6ff', timer: 0.9 },
+    { x: 760, y: 470, text: '+800 x8', color: '#2ee6ff', timer: 0.9 },
   ];
 }
 
+// The second shot is the between-wave upgrade choice: three cards, one
+// pick, and the run visibly changes.
 function stageLateWave(world) {
   world.wave = 6;
   world.coresNeeded = 19;
-  world.coresThisWave = 14;
+  world.coresThisWave = 0;
   world.score = 38900;
   world.lives = 2;
-  world.streak = 8;
+  world.streak = 0;
   world.bestStreak = 14;
-  world.multiplier = 8;
-  world.streakTimer = 1.4;
-  world.player.x = 520;
-  world.player.y = 520;
-  world.player.facingX = -0.6;
-  world.player.facingY = -0.8;
-  scatterCores(world, 26);
-  placeHunter(world, 0, 900, 300, 'dash');
-  placeHunter(world, 1, 250, 220, 'telegraph');
-  placeHunter(world, 2, 1080, 600, 'patrol');
-  placeHunter(world, 3, 640, 170, 'patrol');
-  world.popups = [
-    { x: 460, y: 450, text: '+800 x8', color: '#2ee6ff', timer: 0.9 },
-    { x: 980, y: 430, text: 'DASH!', color: '#ff5d5d', timer: 0.9 },
-  ];
+  world.multiplier = 1;
+  world.streakTimer = 0;
+  world.upgrades = { boots: 1, dash: 0, magnet: 1, window: 0 };
+  world.player.x = 640;
+  world.player.y = 620;
+  scatterCores(world, 8);
+  world.hunters.length = 0;
+  world.upgradeChoices = [UPGRADES[1], UPGRADES[3], UPGRADES[4]];
+  world.state = 'upgrade';
+  world.popups = [];
 }
 
 function stageGameOver(world) {

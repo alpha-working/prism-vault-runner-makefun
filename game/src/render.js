@@ -1,19 +1,187 @@
 // Drawing only: bold sprites, a HUD that reads at thumbnail size, and a
 // telegraph you can see before the dash lands.
-import { COLORS, HUNTER, PLAYER, STREAK, VIEW } from './config.js';
+import { BOSS, COLORS, HUNTER, PLAYER, STREAK, TURRET, VIEW, WEAVER } from './config.js';
+import { upgradeCardRect } from './world.js';
 
 export function drawWorld(ctx, world) {
   drawFloor(ctx, world);
   drawVaultGate(ctx, world);
   for (const core of world.cores) drawCore(ctx, core);
+  for (const turret of world.turrets) drawTurret(ctx, turret);
   for (const hunter of world.hunters) drawHunter(ctx, hunter, world);
+  for (const weaver of world.weavers) drawWeaver(ctx, weaver);
+  if (world.boss) drawBoss(ctx, world.boss);
+  for (const orb of world.orbs) drawOrb(ctx, orb);
   drawPlayer(ctx, world);
   drawPopups(ctx, world);
   drawHud(ctx, world);
+  if (world.boss) drawBossBar(ctx, world.boss);
   if (world.bannerTimer > 0 && world.state === 'playing') drawBanner(ctx, world);
   if (world.state === 'paused') drawPaused(ctx);
+  if (world.state === 'upgrade') drawUpgradeChoice(ctx, world);
   if (world.state === 'title') drawTitle(ctx, world);
   if (world.state === 'over') drawGameOver(ctx, world);
+}
+
+function drawWeaver(ctx, weaver) {
+  if (weaver.state === 'telegraph') drawTelegraph(ctx, weaver, WEAVER.telegraphSeconds, WEAVER.radius);
+  ctx.save();
+  ctx.translate(weaver.x, weaver.y);
+  ctx.rotate(weaver.pulse * 1.6);
+  ctx.fillStyle = COLORS.weaverDark;
+  ctx.strokeStyle = COLORS.weaver;
+  ctx.lineWidth = 5;
+  const r = WEAVER.radius;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.9, r * 0.75);
+  ctx.lineTo(-r * 0.9, r * 0.75);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = COLORS.weaver;
+  ctx.beginPath();
+  ctx.arc(0, 2, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 2, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  if (weaver.state === 'telegraph') {
+    ctx.save();
+    ctx.fillStyle = COLORS.weaver;
+    ctx.font = 'bold 30px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', weaver.x, weaver.y - WEAVER.radius - 12);
+    ctx.restore();
+  }
+}
+
+function drawTurret(ctx, turret) {
+  ctx.save();
+  ctx.translate(turret.x, turret.y);
+  ctx.fillStyle = COLORS.turretDark;
+  ctx.strokeStyle = COLORS.turret;
+  ctx.lineWidth = 5;
+  const r = TURRET.radius;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.strokeRect(-r, -r, r * 2, r * 2);
+  ctx.rotate(Math.atan2(turret.aimY, turret.aimX));
+  ctx.fillStyle = turret.state === 'aim' ? COLORS.telegraph : COLORS.turret;
+  ctx.fillRect(0, -6, r + 16, 12);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(turret.x, turret.y);
+  ctx.fillStyle = COLORS.turret;
+  ctx.beginPath();
+  ctx.arc(0, 0, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawOrb(ctx, orb) {
+  ctx.save();
+  ctx.fillStyle = COLORS.orb;
+  ctx.strokeStyle = COLORS.turret;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(orb.x, orb.y, orb.radius + Math.sin(orb.pulse) * 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBoss(ctx, boss) {
+  if (boss.state === 'telegraph') drawTelegraph(ctx, boss, BOSS.telegraphSeconds, BOSS.radius);
+  ctx.save();
+  ctx.translate(boss.x, boss.y);
+  const shake = boss.state === 'telegraph' ? Math.sin(boss.pulse * 16) * 3 : 0;
+  ctx.translate(shake, 0);
+  ctx.fillStyle = COLORS.bossDark;
+  ctx.strokeStyle = COLORS.boss;
+  ctx.lineWidth = 8;
+  const r = BOSS.radius;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const angle = (i / 8) * Math.PI * 2 + boss.pulse * 0.25;
+    const px = Math.cos(angle) * r;
+    const py = Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = COLORS.boss;
+  ctx.beginPath();
+  ctx.arc(0, 0, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = COLORS.boss;
+  ctx.font = 'bold 22px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('WARDEN', 0, -r - 12);
+  ctx.restore();
+}
+
+function drawBossBar(ctx, boss) {
+  ctx.save();
+  const w = 560;
+  const x = (VIEW.width - w) / 2;
+  ctx.fillStyle = '#2a0a12';
+  ctx.fillRect(x, 92, w, 20);
+  ctx.fillStyle = COLORS.boss;
+  ctx.fillRect(x, 92, w * Math.max(0, boss.hp / boss.maxHp), 20);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, 92, w, 20);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('VAULT WARDEN — BANK CORES TO DRAIN IT', VIEW.width / 2, 108);
+  ctx.restore();
+}
+
+function drawUpgradeChoice(ctx, world) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(7,12,32,0.82)';
+  ctx.fillRect(0, 86, VIEW.width, VIEW.height - 86);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = COLORS.good;
+  ctx.font = 'bold 44px system-ui, sans-serif';
+  ctx.fillText('WAVE ' + world.wave + ' — PICK ONE UPGRADE', VIEW.width / 2, 210);
+  ctx.fillStyle = COLORS.dimText;
+  ctx.font = 'bold 22px system-ui, sans-serif';
+  ctx.fillText('Press 1, 2 or 3 — or click a card', VIEW.width / 2, 250);
+  world.upgradeChoices.forEach((upgrade, i) => {
+    const card = upgradeCardRect(i, world.upgradeChoices.length);
+    ctx.fillStyle = '#111a3d';
+    ctx.fillRect(card.x, card.y, card.w, card.h);
+    ctx.strokeStyle = COLORS.good;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(card.x, card.y, card.w, card.h);
+    ctx.fillStyle = COLORS.player;
+    ctx.font = 'bold 54px system-ui, sans-serif';
+    ctx.fillText(upgrade.icon, card.x + card.w / 2, card.y + 74);
+    ctx.fillStyle = COLORS.text;
+    ctx.font = 'bold 27px system-ui, sans-serif';
+    ctx.fillText(upgrade.name, card.x + card.w / 2, card.y + 124);
+    ctx.fillStyle = COLORS.dimText;
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText(upgrade.detail, card.x + card.w / 2, card.y + 158);
+    ctx.fillStyle = COLORS.good;
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillText('[' + (i + 1) + ']', card.x + card.w / 2, card.y + 192);
+  });
+  ctx.restore();
 }
 
 function drawFloor(ctx, world) {
@@ -140,11 +308,11 @@ function drawHunter(ctx, hunter, world) {
   }
 }
 
-function drawTelegraph(ctx, hunter) {
+function drawTelegraph(ctx, hunter, telegraphSeconds = HUNTER.telegraphSeconds, radius = HUNTER.radius) {
   const length = 560;
   const endX = hunter.x + hunter.aimX * length;
   const endY = hunter.y + hunter.aimY * length;
-  const charge = 1 - hunter.timer / HUNTER.telegraphSeconds;
+  const charge = 1 - hunter.timer / telegraphSeconds;
   ctx.save();
   ctx.strokeStyle = COLORS.telegraph;
   ctx.globalAlpha = 0.35 + charge * 0.5;
@@ -169,9 +337,9 @@ function drawTelegraph(ctx, hunter) {
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#2a0a12';
-  ctx.fillRect(hunter.x - 42, hunter.y + HUNTER.radius + 8, 84, 10);
+  ctx.fillRect(hunter.x - 42, hunter.y + radius + 8, 84, 10);
   ctx.fillStyle = COLORS.telegraph;
-  ctx.fillRect(hunter.x - 42, hunter.y + HUNTER.radius + 8, 84 * charge, 10);
+  ctx.fillRect(hunter.x - 42, hunter.y + radius + 8, 84 * charge, 10);
   ctx.restore();
 }
 
@@ -252,6 +420,16 @@ function drawHud(ctx, world) {
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.fillStyle = COLORS.dimText;
   ctx.fillText('CORES ' + world.coresThisWave + '/' + world.coresNeeded, 430, 66);
+  const owned = [];
+  if (world.upgrades.boots) owned.push('BOOTS x' + world.upgrades.boots);
+  if (world.upgrades.dash) owned.push('DASH x' + world.upgrades.dash);
+  if (world.upgrades.magnet) owned.push('MAGNET x' + world.upgrades.magnet);
+  if (world.upgrades.window) owned.push('WINDOW x' + world.upgrades.window);
+  if (owned.length) {
+    ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.fillStyle = COLORS.good;
+    ctx.fillText(owned.join('  '), 430, 80);
+  }
   drawMultiplier(ctx, world);
   drawLives(ctx, world);
   ctx.restore();
@@ -338,7 +516,7 @@ function drawTitle(ctx, world) {
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 26px system-ui, sans-serif';
   ctx.fillText('Grab cores fast: chain them inside the window to reach x8.', VIEW.width / 2, 390);
-  ctx.fillText('Gold cores pay 300 beside a hunter. Dodge the red dash line!', VIEW.width / 2, 428);
+  ctx.fillText('Pick an upgrade each wave. Every 5th wave: drain the Vault Warden!', VIEW.width / 2, 428);
   ctx.fillStyle = COLORS.dimText;
   ctx.font = 'bold 24px system-ui, sans-serif';
   ctx.fillText('WASD / ARROWS / MOUSE move    SPACE / CLICK dash    P pause', VIEW.width / 2, 480);
